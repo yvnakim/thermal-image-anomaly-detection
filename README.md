@@ -1,6 +1,6 @@
 # Thermal Image Anomaly Detection
 
-[![Tests](https://github.com/yunakinn/thermal-image-anomaly-detection/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yunakinn/thermal-image-anomaly-detection/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Tests](https://github.com/yvnakim/thermal-image-anomaly-detection/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/yvnakim/thermal-image-anomaly-detection/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A YOLOv8x pipeline for detecting normal and anomalous regions in thermal images.
 
@@ -86,7 +86,7 @@ The source images and annotations are not distributed in this repository. Use `-
 ## Getting Started
 
 ```bash
-git clone https://github.com/yunakinn/thermal-image-anomaly-detection.git
+git clone https://github.com/yvnakim/thermal-image-anomaly-detection.git
 cd thermal-image-anomaly-detection
 python -m venv .venv
 source .venv/bin/activate

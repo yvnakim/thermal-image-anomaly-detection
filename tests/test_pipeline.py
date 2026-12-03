@@ -138,3 +138,17 @@ def test_label_collisions_are_rejected_before_any_copy(tmp_path):
     with pytest.raises(ValueError, match="Duplicate label destination"):
         pipeline.write_yolo_items(images, annotations, source, tmp_path / "out", "test")
     assert not (tmp_path / "out").exists()
+
+
+def test_missing_weights_are_rejected_before_any_output(tmp_path, capsys):
+    run_dir = tmp_path / "run"
+    with pytest.raises(SystemExit):
+        pipeline.main(["--mode", "test", "--weights", str(tmp_path / "missing.pt"), "--run-dir", str(run_dir)])
+    assert "--weights file not found" in capsys.readouterr().err
+    assert not run_dir.exists()
+
+
+def test_existing_weights_file_is_accepted(tmp_path):
+    weights = tmp_path / "best.pt"
+    weights.write_bytes(b"")
+    assert pipeline.parse_args(["--mode", "test", "--weights", str(weights)]).weights == str(weights)

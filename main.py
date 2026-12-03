@@ -171,8 +171,11 @@ def parse_args(argv=None):
     parser.add_argument("--weights")
     parser.add_argument("--model", default="yolov8x.pt")
     args = parser.parse_args(argv)
-    if args.mode == "test" and not args.weights:
-        parser.error("--weights is required in test mode")
+    if args.mode == "test":
+        if not args.weights:
+            parser.error("--weights is required in test mode")
+        if not Path(args.weights).is_file():
+            parser.error(f"--weights file not found: {args.weights}")
     if args.epochs < 1:
         parser.error("--epochs must be positive")
     return args

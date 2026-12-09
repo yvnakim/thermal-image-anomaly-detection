@@ -152,3 +152,18 @@ def test_existing_weights_file_is_accepted(tmp_path):
     weights = tmp_path / "best.pt"
     weights.write_bytes(b"")
     assert pipeline.parse_args(["--mode", "test", "--weights", str(weights)]).weights == str(weights)
+
+
+@pytest.mark.parametrize("missing", ["annotations", "images"])
+def test_missing_workspace_inputs_fail_before_creating_run(tmp_path, missing):
+    workspace = tmp_path / "workspace"
+    (workspace / "images/train").mkdir(parents=True)
+    (workspace / "train.json").write_text("{}")
+    if missing == "annotations":
+        (workspace / "train.json").unlink()
+    else:
+        (workspace / "images/train").rmdir()
+    run_dir = tmp_path / "run"
+    with pytest.raises(FileNotFoundError, match="annotation file" if missing == "annotations" else "image directory"):
+        pipeline.main(["--mode", "train", "--workspace", str(workspace), "--run-dir", str(run_dir)])
+    assert not run_dir.exists()

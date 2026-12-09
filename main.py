@@ -187,21 +187,28 @@ def main(argv=None):
     run_dir = args.run_dir or args.output_dir / (args.mode + "_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     if run_dir.exists() and (not run_dir.is_dir() or any(run_dir.iterdir())):
         raise FileExistsError(f"Refusing to overwrite existing run: {run_dir}")
+    # Check inputs before creating the run directory so a bad --workspace leaves nothing behind.
+    annotation_path = args.workspace / f"{args.mode}.json"
+    image_root = args.workspace / "images" / args.mode
+    if not annotation_path.is_file():
+        raise FileNotFoundError(f"Missing annotation file: {annotation_path}")
+    if not image_root.is_dir():
+        raise FileNotFoundError(f"Missing image directory: {image_root}")
     run_dir.mkdir(parents=True, exist_ok=True)
     config = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     config["run_dir"] = str(run_dir.resolve())
     (run_dir / "run_config.json").write_text(json.dumps(config, indent=2) + "\n")
     data_root = run_dir / "dataset"
     if args.mode == "train":
-        images, annotations = build_ann_map(args.workspace / "train.json")
+        images, annotations = build_ann_map(annotation_path)
         labels = [int(any(a["cls"] == 1 for a in annotations.get(image["id"], []))) for image in images]
         train, val = train_test_split(images, test_size=.1, stratify=labels, random_state=args.split_seed)
         for split, items in [("train", train), ("val", val)]:
-            write_yolo_items(items, annotations, args.workspace / "images/train", data_root, split)
+            write_yolo_items(items, annotations, image_root, data_root, split)
         train_yolo(args.model, args.epochs, create_yaml(data_root), run_dir, args.seed)
     else:
-        images, annotations = build_ann_map(args.workspace / "test.json")
-        write_yolo_items(images, annotations, args.workspace / "images/test", data_root, "test")
+        images, annotations = build_ann_map(annotation_path)
+        write_yolo_items(images, annotations, image_root, data_root, "test")
         print(json.dumps(evaluate_test(args.weights, create_yaml(data_root, test=True), run_dir), indent=2))
 
 

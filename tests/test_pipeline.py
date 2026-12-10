@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 import cv2
@@ -50,6 +51,21 @@ def test_test_split_and_metrics(monkeypatch, tmp_path):
     assert model.val.call_args.kwargs["conf"] == .001
     assert result["FinalScore"] == pytest.approx(.7)
     assert (tmp_path / "test_metrics.csv").is_file()
+
+
+def test_relative_run_dir_is_passed_to_yolo_as_absolute(monkeypatch, tmp_path):
+    # Ultralytics would otherwise save a relative project below runs/detect/.
+    model = Mock()
+    model.val.return_value = SimpleNamespace(box=SimpleNamespace(map=.7, mp=.8, mr=.6))
+    monkeypatch.setattr(pipeline, "YOLO", Mock(return_value=model))
+    monkeypatch.chdir(tmp_path)
+    run_dir = Path("outputs/run")
+    run_dir.mkdir(parents=True)
+    pipeline.train_yolo("model.pt", 1, "data.yaml", run_dir, 0)
+    pipeline.evaluate_test("model.pt", "data.yaml", run_dir)
+    expected = str(tmp_path.resolve() / "outputs/run")
+    assert model.train.call_args.kwargs["project"] == expected
+    assert model.val.call_args.kwargs["project"] == expected
 
 
 def test_existing_run_is_not_deleted(tmp_path):

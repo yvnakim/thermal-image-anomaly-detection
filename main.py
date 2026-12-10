@@ -136,7 +136,8 @@ def train_yolo(model_pt, epochs, data_yaml, run_dir, seed):
         momentum=0.95, weight_decay=0.0005, warmup_epochs=3,
         mosaic=0.0, mixup=0.0, hsv_h=0.02, hsv_s=0.03, hsv_v=0.03,
         translate=0.05, scale=0.1, fliplr=0.2, flipud=0.05, multi_scale=False,
-        project=str(run_dir), name="training", exist_ok=False,
+        # Ultralytics moves relative project paths under its own runs directory.
+        project=str(Path(run_dir).resolve()), name="training", exist_ok=False,
     )
 
 
@@ -145,7 +146,8 @@ def evaluate_test(weights, data_yaml, run_dir):
     metrics = model.val(
         data=str(data_yaml), split="test", imgsz=640, conf=0.001,
         device=0 if torch.cuda.is_available() else "cpu",
-        project=str(run_dir), name="test", exist_ok=False,
+        # Absolute for the same reason as in train_yolo.
+        project=str(Path(run_dir).resolve()), name="test", exist_ok=False,
     )
     result = {"mAP50-95": float(metrics.box.map), "Precision": float(metrics.box.mp),
               "Recall": float(metrics.box.mr)}

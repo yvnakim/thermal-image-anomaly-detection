@@ -76,6 +76,18 @@ def test_existing_run_is_not_deleted(tmp_path):
     assert marker.read_text() == "original"
 
 
+@pytest.mark.parametrize("data,message", [
+    ([], "must contain a JSON object"),
+    ({"images": [], "annotations": []}, "missing list section\\(s\\): categories$"),
+    ({"categories": [], "images": {}}, "missing list section\\(s\\): images, annotations$"),
+])
+def test_malformed_coco_sections_are_named(tmp_path, data, message):
+    path = tmp_path / "input.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=message):
+        pipeline.build_ann_map(path)
+
+
 @pytest.mark.parametrize("case,message", [
     ("duplicate_image_id", "Duplicate image id"),
     ("duplicate_image_file", "Duplicate image file"),

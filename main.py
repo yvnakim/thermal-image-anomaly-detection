@@ -34,6 +34,11 @@ def imread_unicode(path, flags=cv2.IMREAD_COLOR):
 def build_ann_map(json_path):
     with Path(json_path).open(encoding="utf-8") as source:
         data = json.load(source)
+    if not isinstance(data, dict):
+        raise ValueError(f"COCO annotation file must contain a JSON object: {json_path}")
+    missing = [key for key in ("categories", "images", "annotations") if not isinstance(data.get(key), list)]
+    if missing:
+        raise ValueError(f"COCO annotation file {json_path} is missing list section(s): {', '.join(missing)}")
     category_map = {}
     for category in data["categories"]:
         if category["id"] in category_map:

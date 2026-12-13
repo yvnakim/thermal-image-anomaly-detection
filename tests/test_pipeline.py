@@ -88,6 +88,21 @@ def test_malformed_coco_sections_are_named(tmp_path, data, message):
         pipeline.build_ann_map(path)
 
 
+@pytest.mark.parametrize("section,index,entry,message", [
+    ("categories", 1, {"id": 20}, "categories\\[1\\] is missing field\\(s\\): name$"),
+    ("images", 0, {"id": 1}, "images\\[0\\] is missing field\\(s\\): file_name$"),
+    ("annotations", 0, {"image_id": 1}, "annotations\\[0\\] is missing field\\(s\\): category_id, bbox$"),
+    ("images", 0, "sample.png", "images\\[0\\] must be a JSON object"),
+])
+def test_incomplete_coco_entries_are_named(tmp_path, section, index, entry, message):
+    data = coco([{"id": 10, "name": "normal"}, {"id": 20, "name": "anomaly"}])
+    data[section][index] = entry
+    path = tmp_path / "input.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=message):
+        pipeline.build_ann_map(path)
+
+
 @pytest.mark.parametrize("case,message", [
     ("duplicate_image_id", "Duplicate image id"),
     ("duplicate_image_file", "Duplicate image file"),

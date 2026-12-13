@@ -31,6 +31,24 @@ def imread_unicode(path, flags=cv2.IMREAD_COLOR):
     return cv2.imdecode(data, flags) if data.size else None
 
 
+REQUIRED_COCO_FIELDS = {
+    "categories": ("id", "name"),
+    "images": ("id", "file_name"),
+    "annotations": ("image_id", "category_id", "bbox"),
+}
+
+
+def _check_coco_entries(data, json_path):
+    """Name the section, entry index and missing fields instead of raising KeyError."""
+    for section, fields in REQUIRED_COCO_FIELDS.items():
+        for index, entry in enumerate(data[section]):
+            if not isinstance(entry, dict):
+                raise ValueError(f"{json_path}: {section}[{index}] must be a JSON object")
+            missing = [field for field in fields if field not in entry]
+            if missing:
+                raise ValueError(f"{json_path}: {section}[{index}] is missing field(s): {', '.join(missing)}")
+
+
 def build_ann_map(json_path):
     with Path(json_path).open(encoding="utf-8") as source:
         data = json.load(source)
@@ -39,6 +57,7 @@ def build_ann_map(json_path):
     missing = [key for key in ("categories", "images", "annotations") if not isinstance(data.get(key), list)]
     if missing:
         raise ValueError(f"COCO annotation file {json_path} is missing list section(s): {', '.join(missing)}")
+    _check_coco_entries(data, json_path)
     category_map = {}
     for category in data["categories"]:
         if category["id"] in category_map:

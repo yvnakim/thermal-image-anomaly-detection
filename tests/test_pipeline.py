@@ -210,3 +210,15 @@ def test_missing_workspace_inputs_fail_before_creating_run(tmp_path, missing):
     with pytest.raises(FileNotFoundError, match="annotation file" if missing == "annotations" else "image directory"):
         pipeline.main(["--mode", "train", "--workspace", str(workspace), "--run-dir", str(run_dir)])
     assert not run_dir.exists()
+
+
+def test_train_val_split_needs_two_images_per_class():
+    images = [{"id": i} for i in range(5)]
+    annotations = {0: [{"cls": 1}]}
+    with pytest.raises(ValueError, match="anomaly=1"):
+        pipeline.split_train_val(images, annotations, seed=42)
+    annotations[1] = [{"cls": 0}, {"cls": 1}]
+    images = [{"id": i} for i in range(20)]
+    train, val = pipeline.split_train_val(images, annotations, seed=42)
+    assert sorted(image["id"] for image in train + val) == list(range(20))
+    assert len(val) == 2

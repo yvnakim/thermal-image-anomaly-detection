@@ -89,6 +89,19 @@ def build_ann_map(json_path):
     return data["images"], annotations
 
 
+def split_train_val(images, annotations, seed, val_fraction=.1):
+    """Stratified train/validation split with a readable error when it cannot be done."""
+    labels = [int(any(a["cls"] == 1 for a in annotations.get(image["id"], []))) for image in images]
+    counts = {name: labels.count(index) for index, name in enumerate(CLASS_NAMES)}
+    too_small = [f"{name}={count}" for name, count in counts.items() if count < 2]
+    if too_small:
+        raise ValueError(
+            "Stratified train/validation split needs at least 2 images per class; "
+            f"found {', '.join(too_small)} (images with any anomaly box count as anomaly)."
+        )
+    return train_test_split(images, test_size=val_fraction, stratify=labels, random_state=seed)
+
+
 def write_yolo_items(images, annotations, image_root, output_root, split):
     """Use one conversion path for both training and test annotations."""
     image_root, output_root = Path(image_root), Path(output_root)
@@ -227,8 +240,7 @@ def main(argv=None):
     data_root = run_dir / "dataset"
     if args.mode == "train":
         images, annotations = build_ann_map(annotation_path)
-        labels = [int(any(a["cls"] == 1 for a in annotations.get(image["id"], []))) for image in images]
-        train, val = train_test_split(images, test_size=.1, stratify=labels, random_state=args.split_seed)
+        train, val = split_train_val(images, annotations, args.split_seed)
         for split, items in [("train", train), ("val", val)]:
             write_yolo_items(items, annotations, image_root, data_root, split)
         train_yolo(args.model, args.epochs, create_yaml(data_root), run_dir, args.seed)

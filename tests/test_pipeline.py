@@ -183,6 +183,14 @@ def test_label_collisions_are_rejected_before_any_copy(tmp_path):
     assert not (tmp_path / "out").exists()
 
 
+def test_missing_source_image_is_rejected_before_any_copy(tmp_path):
+    source, images, annotations = conversion_input(tmp_path, [0, 0, 5, 5])
+    images.append({"id": 2, "file_name": "absent.png"})
+    with pytest.raises(FileNotFoundError, match="absent.png"):
+        pipeline.write_yolo_items(images, annotations, source, tmp_path / "out", "test")
+    assert not (tmp_path / "out").exists()
+
+
 def test_missing_weights_are_rejected_before_any_output(tmp_path, capsys):
     run_dir = tmp_path / "run"
     with pytest.raises(SystemExit):

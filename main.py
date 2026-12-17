@@ -117,9 +117,11 @@ def write_yolo_items(images, annotations, image_root, output_root, split):
         if label_relative in seen:
             raise ValueError(f"Duplicate label destination: {label_relative}")
         seen.add(label_relative)
+        if not (image_root / relative).is_file():
+            raise FileNotFoundError(f"Image listed in annotations not found: {image_root / relative}")
         prepared.append((image, relative, label_relative))
 
-    # Detect naming collisions across the split before writing any output.
+    # Naming collisions and missing images are detected above, before writing any output.
     image_dest.mkdir(parents=True, exist_ok=True)
     label_dest.mkdir(parents=True, exist_ok=True)
     for image, relative, label_relative in prepared:

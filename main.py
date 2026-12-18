@@ -102,6 +102,19 @@ def split_train_val(images, annotations, seed, val_fraction=.1):
     return train_test_split(images, test_size=val_fraction, stratify=labels, random_state=seed)
 
 
+def _parse_bbox(bbox, relative):
+    """Return a COCO box as finite floats with positive size, or name the bad entry."""
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        raise ValueError(f"Invalid bounding box in {relative}: {bbox}")
+    try:
+        x, y, box_width, box_height = map(float, bbox)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"Invalid bounding box in {relative}: {bbox}") from exc
+    if not all(np.isfinite([x, y, box_width, box_height])) or box_width <= 0 or box_height <= 0:
+        raise ValueError(f"Invalid bounding box in {relative}: {bbox}")
+    return x, y, box_width, box_height
+
+
 def write_yolo_items(images, annotations, image_root, output_root, split):
     """Use one conversion path for both training and test annotations."""
     image_root, output_root = Path(image_root), Path(output_root)
@@ -119,35 +132,29 @@ def write_yolo_items(images, annotations, image_root, output_root, split):
         seen.add(label_relative)
         if not (image_root / relative).is_file():
             raise FileNotFoundError(f"Image listed in annotations not found: {image_root / relative}")
-        prepared.append((image, relative, label_relative))
+        boxes = [(_parse_bbox(annotation["bbox"], relative), annotation["cls"])
+                 for annotation in annotations.get(image["id"], [])]
+        prepared.append((image, relative, label_relative, boxes))
 
-    # Naming collisions and missing images are detected above, before writing any output.
+    # Naming collisions, missing images and malformed boxes are detected above,
+    # before writing any output.
     image_dest.mkdir(parents=True, exist_ok=True)
     label_dest.mkdir(parents=True, exist_ok=True)
-    for image, relative, label_relative in prepared:
+    for image, relative, label_relative, boxes in prepared:
         source = image_root / relative
         image_data = imread_unicode(source)
         if image_data is None:
             raise ValueError(f"Cannot decode image: {source}")
         height, width = image_data.shape[:2]
         lines = []
-        for annotation in annotations.get(image["id"], []):
-            bbox = annotation["bbox"]
-            if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
-                raise ValueError(f"Invalid bounding box in {relative}: {bbox}")
-            try:
-                x, y, box_width, box_height = map(float, bbox)
-            except (TypeError, ValueError, OverflowError) as exc:
-                raise ValueError(f"Invalid bounding box in {relative}: {bbox}") from exc
-            if not all(np.isfinite([x, y, box_width, box_height])) or box_width <= 0 or box_height <= 0:
-                raise ValueError(f"Invalid bounding box in {relative}: {annotation['bbox']}")
+        for (x, y, box_width, box_height), cls in boxes:
             left, top = max(0.0, x), max(0.0, y)
             right, bottom = min(float(width), x + box_width), min(float(height), y + box_height)
             if right <= left or bottom <= top:
                 raise ValueError(f"Bounding box is outside image {relative}")
             values = ((left + right) / (2 * width), (top + bottom) / (2 * height),
                       (right - left) / width, (bottom - top) / height)
-            lines.append(f"{annotation['cls']} " + " ".join(map(str, values)))
+            lines.append(f"{cls} " + " ".join(map(str, values)))
         (image_dest / relative).parent.mkdir(parents=True, exist_ok=True)
         (label_dest / label_relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, image_dest / relative)

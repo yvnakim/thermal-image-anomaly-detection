@@ -230,3 +230,13 @@ def test_train_val_split_needs_two_images_per_class():
     train, val = pipeline.split_train_val(images, annotations, seed=42)
     assert sorted(image["id"] for image in train + val) == list(range(20))
     assert len(val) == 2
+
+
+def test_malformed_box_in_later_image_is_rejected_before_any_copy(tmp_path):
+    source, images, annotations = conversion_input(tmp_path, [0, 0, 5, 5])
+    cv2.imwrite(str(source / "second.png"), np.zeros((10, 20, 3), np.uint8))
+    images.append({"id": 2, "file_name": "second.png"})
+    annotations[2] = [{"bbox": [0, 0, -1, 5], "cls": 0}]
+    with pytest.raises(ValueError, match="Invalid bounding box in second.png"):
+        pipeline.write_yolo_items(images, annotations, source, tmp_path / "out", "test")
+    assert not (tmp_path / "out").exists()

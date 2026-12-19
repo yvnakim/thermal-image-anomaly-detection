@@ -232,6 +232,17 @@ def test_train_val_split_needs_two_images_per_class():
     assert len(val) == 2
 
 
+def test_train_val_split_explains_too_few_images_for_validation():
+    # Ten images give a one-image validation split, which cannot hold both classes.
+    images = [{"id": i} for i in range(10)]
+    annotations = {0: [{"cls": 1}], 1: [{"cls": 1}]}
+    with pytest.raises(ValueError, match="1 validation images"):
+        pipeline.split_train_val(images, annotations, seed=42)
+    images.append({"id": 10})
+    train, val = pipeline.split_train_val(images, annotations, seed=42)
+    assert len(train) == 9 and len(val) == 2
+
+
 def test_malformed_box_in_later_image_is_rejected_before_any_copy(tmp_path):
     source, images, annotations = conversion_input(tmp_path, [0, 0, 5, 5])
     cv2.imwrite(str(source / "second.png"), np.zeros((10, 20, 3), np.uint8))

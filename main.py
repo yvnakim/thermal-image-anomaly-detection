@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import shutil
 from datetime import datetime, timezone
@@ -98,6 +99,15 @@ def split_train_val(images, annotations, seed, val_fraction=.1):
         raise ValueError(
             "Stratified train/validation split needs at least 2 images per class; "
             f"found {', '.join(too_small)} (images with any anomaly box count as anomaly)."
+        )
+    # train_test_split rounds the validation size up; each side needs one image per class.
+    val_size = math.ceil(val_fraction * len(images))
+    train_size = len(images) - val_size
+    if val_size < 2 or train_size < 2:
+        raise ValueError(
+            f"Stratified train/validation split of {len(images)} images with val_fraction={val_fraction} "
+            f"gives {train_size} train and {val_size} validation images; each side needs at least 2 "
+            "(one per class). Add more training images."
         )
     return train_test_split(images, test_size=val_fraction, stratify=labels, random_state=seed)
 

@@ -52,7 +52,10 @@ def _check_coco_entries(data, json_path):
 
 def build_ann_map(json_path):
     with Path(json_path).open(encoding="utf-8") as source:
-        data = json.load(source)
+        try:
+            data = json.load(source)
+        except json.JSONDecodeError as error:
+            raise ValueError(f"Invalid JSON in COCO annotation file {json_path}: {error}") from error
     if not isinstance(data, dict):
         raise ValueError(f"COCO annotation file must contain a JSON object: {json_path}")
     missing = [key for key in ("categories", "images", "annotations") if not isinstance(data.get(key), list)]

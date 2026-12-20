@@ -88,6 +88,13 @@ def test_malformed_coco_sections_are_named(tmp_path, data, message):
         pipeline.build_ann_map(path)
 
 
+def test_invalid_coco_json_names_the_file(tmp_path):
+    path = tmp_path / "train.json"
+    path.write_text('{"categories": [')
+    with pytest.raises(ValueError, match="Invalid JSON in COCO annotation file .*train.json"):
+        pipeline.build_ann_map(path)
+
+
 @pytest.mark.parametrize("section,index,entry,message", [
     ("categories", 1, {"id": 20}, "categories\\[1\\] is missing field\\(s\\): name$"),
     ("images", 0, {"id": 1}, "images\\[0\\] is missing field\\(s\\): file_name$"),

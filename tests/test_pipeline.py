@@ -88,6 +88,15 @@ def test_malformed_coco_sections_are_named(tmp_path, data, message):
         pipeline.build_ann_map(path)
 
 
+def test_coco_file_without_images_is_named(tmp_path):
+    data = coco([{"id": 10, "name": "normal"}, {"id": 20, "name": "anomaly"}])
+    data["images"], data["annotations"] = [], []
+    path = tmp_path / "test.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="COCO annotation file .*test.json lists no images"):
+        pipeline.build_ann_map(path)
+
+
 def test_invalid_coco_json_names_the_file(tmp_path):
     path = tmp_path / "train.json"
     path.write_text('{"categories": [')

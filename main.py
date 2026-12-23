@@ -61,6 +61,9 @@ def build_ann_map(json_path):
     missing = [key for key in ("categories", "images", "annotations") if not isinstance(data.get(key), list)]
     if missing:
         raise ValueError(f"COCO annotation file {json_path} is missing list section(s): {', '.join(missing)}")
+    if not data["images"]:
+        # Otherwise YOLO later fails on an empty dataset directory with no hint about the input.
+        raise ValueError(f"COCO annotation file {json_path} lists no images")
     _check_coco_entries(data, json_path)
     category_map = {}
     for category in data["categories"]:
